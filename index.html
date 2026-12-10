@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendário do ciclo</title>
+<meta name="claude:search" content="Calendário pessoal do ciclo menstrual que pinta cada dia pela fase (menstrual, folicular, ovulatória e lútea) e sugere o que priorizar de acordo com a disposição. A pessoa informa o início da última menstruação, registra energia e humor por dia, anota tarefas e recebe sugestões dos melhores dias para cada tipo de atividade. Tem uma roda do ciclo, um calendário mensal colorido e um guia por fase, como um planner ou agenda de ciclo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: terno, calmo, íntimo — uma agenda pessoal, sem alarde
+   IDEA: um planner de papel com a roda do ciclo impressa na capa
+   PICTURE: a roda dos dias do ciclo, colorida por fase, com o "hoje" marcado
+   COLOUR and TYPE: fundo branco-rosado; baga, pêssego, ouro e ameixa para as fases; Fraunces + Outfit
+   LAYOUT: roda + fase de hoje no topo, calendário com painel do dia, planejador, guia das fases */
+:root{color-scheme:light dark;
+--bg:light-dark(#fdf8f6,#191216);--card:light-dark(#ffffff,#241a20);--ink:light-dark(#2a1a22,#f4e9ee);--mute:light-dark(#7a6570,#b9a5af);--line:light-dark(#efe1e4,#3a2a33);
+--men:#b0284f;--fol:#e8875a;--ovu:#d9a521;--lut:#7a56a8;
+--men-s:light-dark(#f8dbe3,#4a1f2d);--fol-s:light-dark(#fde5d8,#4a2c1f);--ovu-s:light-dark(#fbefc6,#463a14);--lut-s:light-dark(#e9dff5,#33264a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:16px}h3{font-size:20px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}.small{font-size:14px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,.day:focus-visible{outline:3px solid var(--lut);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.wheel{position:relative;aspect-ratio:1;max-width:460px;width:100%;margin:0 auto}
+.wheel svg{width:100%;height:100%;display:block}
+.hub{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.hub b{font:600 clamp(44px,8vw,72px)/1 Fraunces,serif}.hub span{color:var(--mute);font-size:14px}
+.tag{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:600;font-size:14px;color:#fff}
+.today p{margin:12px 0}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;font-size:14px}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.cal-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.5vw,24px)}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.mhead h3::first-letter{text-transform:uppercase}
+.wk,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk div{text-align:center;font-size:13px;color:var(--mute);padding-bottom:4px}
+.day{aspect-ratio:1;border-radius:12px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;font-weight:500;padding:0;min-height:0}
+.day.out{opacity:.35}.day.sel{border-color:var(--ink)}.day.hoje{box-shadow:inset 0 0 0 2px var(--ink)}
+.day .dots{position:absolute;bottom:4px;display:flex;gap:2px}.day .dots i{width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.7}
+.p-men{background:var(--men-s)}.p-fol{background:var(--fol-s)}.p-ovu{background:var(--ovu-s)}.p-lut{background:var(--lut-s)}
+.b-men{background:var(--men)}.b-fol{background:var(--fol)}.b-ovu{background:#b88a0f}.b-lut{background:var(--lut)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lvl button{min-width:44px;padding:0}.lvl button.on{background:var(--ink);color:var(--bg)}
+ul.tasks{list-style:none;padding:0;margin:8px 0}ul.tasks li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+ul.tasks li span{flex:1}ul.tasks li.done span{text-decoration:line-through;color:var(--mute)}
+ul.tasks input[type=checkbox]{width:22px;height:22px;min-height:0}
+.x{min-height:36px;width:36px;padding:0;border:0;background:none;color:var(--mute)}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.ph{border-radius:20px;padding:20px;border:1px solid var(--line)}
+.ph dl{margin:12px 0 0}.ph dt{font-weight:600;font-size:14px;margin-top:10px}.ph dd{margin:0}
+.sug{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;margin-top:12px}
+.sug button{border-radius:14px;height:auto;padding:10px;text-align:left;line-height:1.3}
+dialog{border:0;border-radius:20px;padding:24px;background:var(--card);color:var(--ink);width:min(440px,92vw)}
+dialog::backdrop{background:#0006}
+.note{font-size:13px;color:var(--mute);margin-top:24px}
+@media(max-width:820px){.top,.cal-grid{grid-template-columns:minmax(0,1fr)}.wheel{max-width:340px}}
+@media(prefers-reduced-motion:no-preference){.marker{transition:transform .6s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <div class="wheel"><svg id="wheel" viewBox="0 0 400 400" role="img" aria-label="Roda do ciclo"></svg><div class="hub"><span>dia do ciclo</span><b id="hubDay">–</b><span id="hubOf"></span></div></div>
+  <div class="today">
+    <h1>Calendário do ciclo</h1>
+    <p id="todayLine" class="mute">Organize a semana pela sua disposição.</p>
+    <div id="todayPhase"></div>
+    <div class="chips"><button class="pri" id="btnPeriod">Menstruação começou hoje</button><button id="btnSet">Configurar ciclo</button></div>
+    <div class="legend" id="legend"></div>
+    <p id="sampleNote" class="small mute" hidden>Exemplo: ainda sem dados seus. Toque em “Configurar ciclo” para informar sua última menstruação.</p>
+  </div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap cal-grid">
+  <div class="card">
+    <div class="mhead"><button id="prev" aria-label="Mês anterior">‹</button><h3 id="mTitle"></h3><button id="next" aria-label="Próximo mês">›</button></div>
+    <div class="wk"><div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div></div>
+    <div class="days" id="days"></div>
+  </div>
+  <div class="card" id="dayPanel"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap card">
+  <h2>Quando fazer isso?</h2>
+  <p class="mute" style="margin-top:-8px">Escreva uma tarefa, escolha o tipo e veja os próximos dias em que sua disposição tende a combinar com ela.</p>
+  <form id="planForm" class="row">
+    <input id="planText" placeholder="Ex.: gravar vídeos da semana" style="flex:2 1 220px" required>
+    <select id="planType" style="flex:1 1 200px"></select>
+    <button class="pri">Sugerir dias</button>
+  </form>
+  <div id="planOut"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Guia das fases</h2>
+  <div class="phases" id="phases"></div>
+  <p class="note">As fases são estimadas pela duração média do seu ciclo (ovulação ≈ 14 dias antes da próxima menstruação). Cada corpo é diferente: use seus registros de energia para ajustar o que funciona para você. Não substitui orientação médica nem serve como método contraceptivo.</p>
+</div></section>
+
+<dialog id="dlg"><form id="setForm" method="dialog">
+  <h3>Configurar ciclo</h3>
+  <label for="fStart">Primeiro dia da última menstruação</label><input type="date" id="fStart" required style="width:100%">
+  <label for="fLen">Duração média do ciclo (dias)</label><input type="number" id="fLen" min="20" max="45" required style="width:100%">
+  <label for="fPer">Duração da menstruação (dias)</label><input type="number" id="fPer" min="2" max="10" required style="width:100%">
+  <p class="small mute" id="histLine"></p>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" id="cancel">Cancelar</button><button class="pri" value="ok">Salvar</button></div>
+</form></dialog>
+
+<script>
+{
+const PH={
+ men:{n:'Menstrual',e:'Energia baixa, introspecção',ico:'Inverno interno',
+  trab:'Revisar, avaliar o mês, planejar com calma. Evite agendar lançamentos e reuniões longas.',
+  treino:'Caminhada, alongamento, yoga leve, descanso.',
+  social:'Pouca agenda social; tempo para si.',
+  comida:'Ferro (feijão, folhas escuras), comidas quentes, chás, boa hidratação.',
+  cuidado:'Durma mais, bolsa térmica, diga não sem culpa.'},
+ fol:{n:'Folicular',e:'Energia subindo, mente criativa',ico:'Primavera interna',
+  trab:'Começar projetos, brainstorm, estudar, estratégia e ideias novas.',
+  treino:'Aumente a intensidade: força, corrida, aulas novas.',
+  social:'Boa fase para marcar encontros e experimentar coisas.',
+  comida:'Proteínas magras, vegetais frescos, alimentos fermentados.',
+  cuidado:'Aproveite o ânimo, mas sem lotar a agenda.'},
+ ovu:{n:'Ovulatória',e:'Energia no pico, comunicação em alta',ico:'Verão interno',
+  trab:'Reuniões, apresentações, gravar conteúdo, negociar, networking, pedidos importantes.',
+  treino:'Treinos intensos, HIIT, esportes em grupo.',
+  social:'Eventos, conversas difíceis, encontros.',
+  comida:'Fibras, frutas, vegetais crus, hidratação.',
+  cuidado:'Cuide para não assumir compromissos demais para as próximas semanas.'},
+ lut:{n:'Lútea',e:'Energia caindo, foco em detalhes',ico:'Outono interno',
+  trab:'Finalizar, organizar, revisar, tarefas administrativas e de detalhe. No fim da fase (TPM), reduza o ritmo.',
+  treino:'Pilates, força moderada, caminhada; diminua perto da menstruação.',
+  social:'Encontros menores e mais íntimos.',
+  comida:'Carboidratos complexos, magnésio (cacau, castanhas, banana), menos sal e cafeína.',
+  cuidado:'Antecipe o que pode cansar, prepare a semana menstrual, seja gentil consigo.'}
+};
+const ORDER=['men','fol','ovu','lut'];
+const TYPES=[
+ ['foco','Foco profundo / estratégia',['fol','lut']],
+ ['cria','Criatividade / ideias novas',['fol','ovu']],
+ ['comu','Reunião, vídeo, apresentação',['ovu','fol']],
+ ['adm','Organizar, finalizar, administrativo',['lut']],
+ ['plan','Avaliar, refletir, planejar',['men','lut']],
+ ['treinoF','Treino intenso',['fol','ovu']],
+ ['treinoL','Treino leve / descanso',['men','lut']],
+ ['social','Evento social',['ovu','fol']]];
+const KEY='ciclo-v1';
+const pad=n=>String(n).padStart(2,'0');
+const k=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const diff=(a,b)=>Math.round((parse(k(a))-parse(k(b)))/864e5);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(d,o)=>d.toLocaleDateString('pt-BR',o);
+const today=new Date();today.setHours(0,0,0,0);
+
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.start){S={start:k(addD(today,-9)),len:28,per:5,hist:[],days:{},sample:true}}
+S.days=S.days||{};S.hist=S.hist||[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+function info(d){
+ const L=+S.len,P=+S.per,ov=L-14;
+ const n=diff(d,parse(S.start));const day=((n%L)+L)%L+1;
+ let p=day<=P?'men':day<ov-1?'fol':day<=ov+1?'ovu':'lut';
+ return{day,p,late:p==='lut'&&day>L-5,ovDay:day===ov};
+}
+const dayData=key=>S.days[key]||(S.days[key]={e:0,h:'',t:[]});
+
+let sel=new Date(today),view=new Date(today.getFullYear(),today.getMonth(),1);
+
+function wheel(){
+ const L=+S.len,cx=200,cy=200,r1=190,r0=140,t=info(today),svg=document.getElementById('wheel');
+ const col={men:'var(--men)',fol:'var(--fol)',ovu:'var(--ovu)',lut:'var(--lut)'};
+ let h='';
+ for(let i=0;i<L;i++){
+  const a0=(i/L)*2*Math.PI-Math.PI/2+.012,a1=((i+1)/L)*2*Math.PI-Math.PI/2-.012;
+  const P=(r,a)=>(cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1);
+  const ph=info(addD(today,i+1-t.day)).p,cur=i+1===t.day;
+  h+=`<path d="M${P(r1,a0)} A${r1} ${r1} 0 0 1 ${P(r1,a1)} L${P(r0,a1)} A${r0} ${r0} 0 0 0 ${P(r0,a0)}Z" fill="${col[ph]}" opacity="${cur?1:.78}"/>`;
+ }
+ const am=((t.day-.5)/L)*360;
+ h+=`<circle cx="${cx}" cy="${cy}" r="${r0-12}" fill="var(--card)" stroke="var(--line)"/>`;
+ h+=`<g class="marker" style="transform-origin:200px 200px;transform:rotate(${am}deg)"><circle cx="200" cy="${200-(r1+r0)/2}" r="20" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/></g>`;
+ svg.innerHTML=h;
+ document.getElementById('hubDay').textContent=t.day;
+ document.getElementById('hubOf').textContent='de '+L+' dias';
+}
+
+function top(){
+ const t=info(today),p=PH[t.p];
+ const next=addD(today,+S.len-t.day+1);
+ document.getElementById('todayLine').textContent=fmt(today,{weekday:'long',day:'numeric',month:'long'})+' · próxima menstruação prevista em '+fmt(next,{day:'numeric',month:'short'});
+ document.getElementById('todayPhase').innerHTML=`<p><span class="tag b-${t.p}">Fase ${p.n}</span> <span class="mute">${p.ico}</span></p><p><b>${p.e}${t.late?' · reta final (TPM)':''}.</b> ${p.trab}</p>`;
+ document.getElementById('legend').innerHTML=ORDER.map(x=>`<span><i class="b-${x}"></i>${PH[x].n}</span>`).join('');
+ document.getElementById('sampleNote').hidden=!S.sample;
+}
+
+function cal(){
+ const y=view.getFullYear(),m=view.getMonth();
+ document.getElementById('mTitle').textContent=fmt(view,{month:'long',year:'numeric'});
+ const first=new Date(y,m,1),start=addD(first,-first.getDay());
+ let h='';
+ for(let i=0;i<42;i++){
+  const d=addD(start,i),key=k(d),f=info(d),dd=S.days[key];
+  const cls=['day','p-'+f.p,d.getMonth()!==m?'out':'',key===k(today)?'hoje':'',key===k(sel)?'sel':''].join(' ');
+  const dots=dd&&dd.t.length?'<span class="dots">'+dd.t.slice(0,3).map(()=>'<i></i>').join('')+'</span>':'';
+  h+=`<button class="${cls}" data-k="${key}" aria-label="${fmt(d,{day:'numeric',month:'long'})}, fase ${PH[f.p].n}">${d.getDate()}${dots}</button>`;
+ }
+ document.getElementById('days').innerHTML=h;
+}
+
+function panel(){
+ const key=k(sel),f=info(sel),p=PH[f.p],dd=S.days[key]||{e:0,h:'',t:[]};
+ const lv=[1,2,3,4,5].map(n=>`<button type="button" data-e="${n}" class="${dd.e===n?'on':''}" aria-label="Energia ${n}">${n}</button>`).join('');
+ document.getElementById('dayPanel').innerHTML=`
+  <h3>${esc(fmt(sel,{weekday:'long',day:'numeric',month:'long'}))}</h3>
+  <p style="margin:8px 0"><span class="tag b-${f.p}">${p.n} · dia ${f.day}</span>${f.ovDay?' <span class="small mute">ovulação estimada</span>':''}${f.late?' <span class="small mute">reta final, TPM</span>':''}</p>
+  <p class="small" style="margin:0">${p.trab}</p>
+  <label>Minha disposição (1 = esgotada, 5 = a mil)</label><div class="row lvl">${lv}</div>
+  <label for="mood">Humor / sintomas</label><input id="mood" value="${esc(dd.h)}" placeholder="Ex.: cólica leve, animada" style="width:100%">
+  <label for="tk">Tarefas e compromissos</label>
+  <ul class="tasks">${dd.t.map((t,i)=>`<li class="${t.d?'done':''}"><input type="checkbox" data-c="${i}" ${t.d?'checked':''} aria-label="Concluída"><span>${esc(t.x)}</span><button class="x" data-r="${i}" aria-label="Remover">✕</button></li>`).join('')||'<li class="mute small">Nada por aqui ainda.</li>'}</ul>
+  <form id="addT" class="row"><input id="tk" placeholder="Nova tarefa" style="flex:1" required><button class="pri">Adicionar</button></form>`;
+}
+
+function guide(){
+ document.getElementById('phases').innerHTML=ORDER.map(x=>{const p=PH[x];return `<div class="ph p-${x}"><span class="tag b-${x}">${p.n}</span><h3 style="margin-top:10px">${p.e}</h3><dl>
+ <dt>Trabalho</dt><dd>${p.trab}</dd><dt>Movimento</dt><dd>${p.treino}</dd><dt>Vida social</dt><dd>${p.social}</dd><dt>Alimentação</dt><dd>${p.comida}</dd><dt>Autocuidado</dt><dd>${p.cuidado}</dd></dl></div>`}).join('');
+ document.getElementById('planType').innerHTML=TYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
+}
+
+function render(){wheel();top();cal();panel()}
+
+document.getElementById('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;sel=parse(b.dataset.k);if(sel.getMonth()!==view.getMonth())view=new Date(sel.getFullYear(),sel.getMonth(),1);cal();panel()});
+document.getElementById('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);cal()};
+document.getElementById('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);cal()};
+
+const dp=document.getElementById('dayPanel');
+dp.addEventListener('click',e=>{
+ const dd=dayData(k(sel)),t=e.target;
+ if(t.dataset.e){dd.e=dd.e===+t.dataset.e?0:+t.dataset.e;save();panel()}
+ else if(t.dataset.r!==undefined){dd.t.splice(+t.dataset.r,1);save();render()}
+});
+dp.addEventListener('change',e=>{
+ const dd=dayData(k(sel)),t=e.target;
+ if(t.dataset.c!==undefined){dd.t[+t.dataset.c].d=t.checked;save();panel()}
+ else if(t.id==='mood'){dd.h=t.value;save()}
+});
+dp.addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('tk');if(!i.value.trim())return;dayData(k(sel)).t.push({x:i.value.trim(),d:false});save();render();document.getElementById('tk').focus()});
+
+let planTask='';
+document.getElementById('planForm').addEventListener('submit',e=>{
+ e.preventDefault();planTask=document.getElementById('planText').value.trim();
+ const T=TYPES.find(t=>t[0]===document.getElementById('planType').value);
+ const out=[];for(let i=0;i<45&&out.length<8;i++){const d=addD(today,i),f=info(d);if(T[2].includes(f.p)&&!(T[0]==='treinoF'&&f.late))out.push([d,f])}
+ document.getElementById('planOut').innerHTML=`<p class="small mute" style="margin-top:16px">Melhores fases: ${T[2].map(x=>PH[x].n).join(' e ')}. Toque num dia para adicionar “${esc(planTask)}”.</p><div class="sug">${out.map(([d,f])=>`<button class="p-${f.p}" data-k="${k(d)}"><b>${esc(fmt(d,{weekday:'short',day:'numeric',month:'short'}))}</b><br><span class="small">${PH[f.p].n}</span></button>`).join('')}</div>`;
+});
+document.getElementById('planOut').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-k]');if(!b||!planTask)return;
+ dayData(b.dataset.k).t.push({x:planTask,d:false});save();
+ sel=parse(b.dataset.k);view=new Date(sel.getFullYear(),sel.getMonth(),1);render();
+ b.innerHTML+='<br><span class="small">✓ adicionada</span>';b.disabled=true;
+});
+
+const dlg=document.getElementById('dlg');
+function openSet(){
+ document.getElementById('fStart').value=S.start;document.getElementById('fLen').value=S.len;document.getElementById('fPer').value=S.per;
+ document.getElementById('histLine').textContent=S.hist.length>1?'Inícios registrados: '+S.hist.slice(-6).map(s=>fmt(parse(s),{day:'numeric',month:'short'})).join(', '):'';
+ dlg.showModal();
+}
+document.getElementById('btnSet').onclick=openSet;
+document.getElementById('cancel').onclick=()=>dlg.close();
+document.getElementById('setForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ S.start=document.getElementById('fStart').value;S.len=Math.min(45,Math.max(20,+document.getElementById('fLen').value||28));S.per=Math.min(10,Math.max(2,+document.getElementById('fPer').value||5));
+ if(S.sample){S.sample=false;S.hist=[]}
+ if(!S.hist.includes(S.start)){S.hist.push(S.start);S.hist.sort()}
+ save();dlg.close();render();
+});
+document.getElementById('btnPeriod').onclick=()=>{
+ const t=k(today);
+ if(S.sample){S.sample=false;S.hist=[]}
+ if(!S.hist.includes(t))S.hist.push(t);S.hist.sort();
+ if(S.hist.length>1){const g=[];for(let i=1;i<S.hist.length;i++){const x=diff(parse(S.hist[i]),parse(S.hist[i-1]));if(x>=20&&x<=45)g.push(x)}
+  if(g.length){const r=g.slice(-6);S.len=Math.round(r.reduce((a,b)=>a+b,0)/r.length)}}
+ S.start=t;save();sel=new Date(today);view=new Date(today.getFullYear(),today.getMonth(),1);render();
+};
+
+guide();render();
+}
+</script>
+</body>
+</html>
