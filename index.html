@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calendário do ciclo</title>
-<meta name="claude:search" content="Calendário pessoal do ciclo menstrual que pinta cada dia pela fase (menstrual, folicular, ovulatória e lútea) e sugere o que priorizar de acordo com a disposição. A pessoa informa o início da última menstruação, registra energia e humor por dia, anota tarefas e recebe sugestões dos melhores dias para cada tipo de atividade. Tem uma roda do ciclo, um calendário mensal colorido e um guia por fase, como um planner ou agenda de ciclo.">
+<meta name="claude:search" content="Calendário pessoal do ciclo menstrual que pinta cada dia pela fase (menstrual, folicular, ovulatória e lútea) e sugere o que priorizar de acordo com a disposição. Cada pessoa entra com a própria conta, informa o início da última menstruação, registra energia e humor por dia, anota tarefas e recebe sugestões dos melhores dias para cada tipo de atividade. Tem uma roda do ciclo, um calendário mensal colorido e um guia por fase, como um planner ou agenda de ciclo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -76,6 +76,7 @@ dialog::backdrop{background:#0006}
     <div id="todayPhase"></div>
     <div class="chips"><button class="pri" id="btnPeriod">Menstruação começou hoje</button><button id="btnSet">Configurar ciclo</button></div>
     <div class="legend" id="legend"></div>
+    <p id="sync" class="small mute" style="margin:12px 0 0"></p>
     <p id="sampleNote" class="small mute" hidden>Exemplo: ainda sem dados seus. Toque em “Configurar ciclo” para informar sua última menstruação.</p>
   </div>
 </div></header>
@@ -167,7 +168,17 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.start){S={start:k(addD(today,-9)),len:28,per:5,hist:[],days:{},sample:true}}
 S.days=S.days||{};S.hist=S.hist||[];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let db=null,uid=null;const chain={};
+const status=t=>{document.getElementById('sync').textContent=t};
+function push(id,val){
+ if(!db)return;
+ chain[id]=(chain[id]||Promise.resolve()).then(()=>db.collection('data/users/'+uid).doc(id).set(val)).then(()=>status('Salvo na sua conta ✓')).catch(()=>status('Não foi possível salvar na nuvem agora; ficou salvo neste aparelho.'));
+}
+const save=dayKey=>{
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(dayKey)push('d-'+dayKey,{kind:'day',k:dayKey,...(S.days[dayKey]||{e:0,h:'',t:[]})});
+ else push('cfg',{kind:'cfg',start:S.start,len:+S.len,per:+S.per,hist:S.hist});
+};
 
 function info(d){
  const L=+S.len,P=+S.per,ov=L-14;
@@ -249,15 +260,15 @@ document.getElementById('next').onclick=()=>{view=new Date(view.getFullYear(),vi
 const dp=document.getElementById('dayPanel');
 dp.addEventListener('click',e=>{
  const dd=dayData(k(sel)),t=e.target;
- if(t.dataset.e){dd.e=dd.e===+t.dataset.e?0:+t.dataset.e;save();panel()}
- else if(t.dataset.r!==undefined){dd.t.splice(+t.dataset.r,1);save();render()}
+ if(t.dataset.e){dd.e=dd.e===+t.dataset.e?0:+t.dataset.e;save(k(sel));panel()}
+ else if(t.dataset.r!==undefined){dd.t.splice(+t.dataset.r,1);save(k(sel));render()}
 });
 dp.addEventListener('change',e=>{
  const dd=dayData(k(sel)),t=e.target;
- if(t.dataset.c!==undefined){dd.t[+t.dataset.c].d=t.checked;save();panel()}
- else if(t.id==='mood'){dd.h=t.value;save()}
+ if(t.dataset.c!==undefined){dd.t[+t.dataset.c].d=t.checked;save(k(sel));panel()}
+ else if(t.id==='mood'){dd.h=t.value;save(k(sel))}
 });
-dp.addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('tk');if(!i.value.trim())return;dayData(k(sel)).t.push({x:i.value.trim(),d:false});save();render();document.getElementById('tk').focus()});
+dp.addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('tk');if(!i.value.trim())return;dayData(k(sel)).t.push({x:i.value.trim(),d:false});save(k(sel));render();document.getElementById('tk').focus()});
 
 let planTask='';
 document.getElementById('planForm').addEventListener('submit',e=>{
@@ -268,7 +279,7 @@ document.getElementById('planForm').addEventListener('submit',e=>{
 });
 document.getElementById('planOut').addEventListener('click',e=>{
  const b=e.target.closest('button[data-k]');if(!b||!planTask)return;
- dayData(b.dataset.k).t.push({x:planTask,d:false});save();
+ dayData(b.dataset.k).t.push({x:planTask,d:false});save(b.dataset.k);
  sel=parse(b.dataset.k);view=new Date(sel.getFullYear(),sel.getMonth(),1);render();
  b.innerHTML+='<br><span class="small">✓ adicionada</span>';b.disabled=true;
 });
@@ -298,6 +309,28 @@ document.getElementById('btnPeriod').onclick=()=>{
 };
 
 guide();render();
+
+(async()=>{
+ if(!window.claude||!window.claude.use){status('Salvo só neste aparelho.');return}
+ status('Conectando à sua conta…');
+ const d=await window.claude.use('db'),u=await window.claude.use('user');
+ if(!d||!u){status('Salvo só neste aparelho. Entre na sua conta Claude para guardar na nuvem.');return}
+ const id=await u.id();if(!id){status('Salvo só neste aparelho.');return}
+ const tm=setTimeout(()=>status('A conexão está lenta; seus dados seguem salvos neste aparelho.'),10000);
+ const snap=await d.collection('data/users/'+id).get();clearTimeout(tm);
+ db=d;uid=id;
+ const docs=snap.docs.map(x=>x.data());
+ const cfg=docs.find(x=>x&&x.kind==='cfg');
+ if(cfg){
+  S.start=cfg.start;S.len=cfg.len;S.per=cfg.per;S.hist=(cfg.hist||[]).slice();S.sample=false;S.days={};
+  for(const x of docs)if(x&&x.kind==='day'&&x.k)S.days[x.k]={e:x.e||0,h:x.h||'',t:(x.t||[]).map(t=>({x:t.x,d:!!t.d}))};
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  render();status('Salvo na sua conta ✓');
+ }else if(!snap.metadata||!snap.metadata.fromCache){
+  if(!S.sample){save();for(const key in S.days)if(S.days[key].t.length||S.days[key].e||S.days[key].h)save(key)}
+  status(S.sample?'Configure seu ciclo para começar a salvar na sua conta.':'Salvo na sua conta ✓');
+ }else status('Sem conexão; seus dados seguem salvos neste aparelho.');
+})().catch(()=>status('Salvo só neste aparelho.'));
 }
 </script>
 </body>
